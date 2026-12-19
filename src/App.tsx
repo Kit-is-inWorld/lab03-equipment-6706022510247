@@ -25,10 +25,97 @@
 // ผู้ยืมของแอปนี้ ลบ // ข้างหน้าเมื่อเริ่ม CP2
 // const USER_ID = "ก้อง";
 
-export default function App() {
+import { useState } from "react";
+import type { Equipment } from "./types"; // ใช้ path เดิมของคุณ
+import { loadItems, saveItems } from "./data/store"; // ใช้ path เดิมของคุณ
+import {
+  addItem,
+  borrowItem,
+  returnItem,
+  removeItem,
+  listAvailable,
+} from "./domain/borrowRules";
+import { EquipmentList } from "./components/EquipmentList";
+import { AddForm } from "./components/AddForm";
+import { useDocumentTitle } from "./hooks/useDocumentTitle";
+
+const USER_ID = "ก้อง";
+
+export function App() {
+  const [items, setItems] = useState<Equipment[]>(loadItems);
+  const [message, setMessage] = useState("");
+  const [open, setOpen] = useState(true);
+
+  const availableCount = listAvailable(items).length;
+
+  useDocumentTitle(`ว่าง ${availableCount} ชิ้น`);
+
+  const handleAdd = (name: string) => {
+    try {
+      const next = addItem(items, name);
+      setItems(next);
+      saveItems(next);
+      setMessage("");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
+    }
+  };
+
+  const handleBorrow = (id: number) => {
+    try {
+      const next = borrowItem(items, id, USER_ID);
+      setItems(next);
+      saveItems(next);
+      setMessage("");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
+    }
+  };
+
+  const handleReturn = (id: number) => {
+    try {
+      const next = returnItem(items, id);
+      setItems(next);
+      saveItems(next);
+      setMessage("");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
+    }
+  };
+
+  const handleRemove = (id: number) => {
+    const next = removeItem(items, id);
+    setItems(next);
+    saveItems(next);
+    setMessage("");
+  };
+
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
+
+      <button type="button" onClick={() => setOpen(!open)}>
+        {open ? "ซ่อนฟอร์ม" : "เปิดฟอร์ม"}
+      </button>
+
+      {open && <AddForm onAdd={handleAdd} />}
+
+      {message && (
+        <p id="message" role="alert">
+          {message}
+        </p>
+      )}
+      <p id="summary">
+        มีอุปกรณ์ {items.length} รายการ · ว่าง {availableCount}
+      </p>
+      <EquipmentList
+        items={items}
+        onBorrow={handleBorrow}
+        onReturn={handleReturn}
+        onRemove={handleRemove}
+      />
     </main>
   );
 }
+
+export default App;
